@@ -86,7 +86,7 @@ public class FileValueWriter : IFileValue
 
     public Dictionary<string, IEnumerable<Destination>>? Destinations { get; set; }
     public string Name { get; }
-    public string? ConnectorCode => null;
+    public string[] ProviderCodes { get; set; } = [];
 
     public JsonNode? Metadata { get; set; }
 

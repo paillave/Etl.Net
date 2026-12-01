@@ -8,6 +8,8 @@ namespace Paillave.Etl.Core;
 public interface IFileValue
 {
     string Name { get; }
+    /// <summary>Chain of provider codes the file went through, from the outermost (e.g. a composite) to the concrete provider that produced the file (the last one). Empty if it does not come from a provider.</summary>
+    string[] ProviderCodes { get; set; }
     StreamWithResource Get(bool useStreamCopy = true);
     Stream GetContent();
     StreamWithResource OpenContent();

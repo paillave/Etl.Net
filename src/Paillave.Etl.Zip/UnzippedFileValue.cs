@@ -12,8 +12,10 @@ public class UnzippedFileValue : FileValueBase
     private readonly string _innerPath;
     public override string Name { get; }
     public UnzippedFileValue(Stream stream, string name, IFileValue underlyingFileValue, HashSet<string> pathsNotFlaggedForDelete, string innerPath)
-        => (_stream, Name, _underlyingFileValue, _pathsNotFlaggedForDelete, _innerPath)
-        = (stream, name, underlyingFileValue, pathsNotFlaggedForDelete, innerPath);
+    {
+        (_stream, Name, _underlyingFileValue, _pathsNotFlaggedForDelete, _innerPath) = (stream, name, underlyingFileValue, pathsNotFlaggedForDelete, innerPath);
+        ProviderCodes = underlyingFileValue.ProviderCodes;
+    }
     public override Stream GetContent()
     {
         var ms = new MemoryStream();

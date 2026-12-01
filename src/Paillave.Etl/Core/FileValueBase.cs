@@ -9,6 +9,7 @@ public abstract class FileValueBase : IFileValue
     private readonly object _lock = new();
     private bool _isDeleted = false;
     public abstract string Name { get; }
+    public string[] ProviderCodes { get; set; } = [];
     public JsonNode? Metadata { get; set; }
     public Dictionary<string, IEnumerable<Destination>>? Destinations { get; set; }
 
