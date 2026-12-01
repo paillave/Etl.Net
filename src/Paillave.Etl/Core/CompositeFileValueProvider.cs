@@ -21,6 +21,11 @@ public class CompositeFileValueProvider : IFileValueProvider
         _providerCodes = providerCodes;
     }
 
+    private void PrependProviderCode(IFileValue fileValue)
+    {
+        fileValue.ProviderCodes = [Code, .. fileValue.ProviderCodes];
+    }
+
     private IEnumerable<IFileValueProvider> GetProviders()
         => _providerCodes.Select(_connectors.GetProvider);
 
@@ -35,7 +40,11 @@ public class CompositeFileValueProvider : IFileValueProvider
         foreach (var provider in GetProviders())
         {
             if (cancellationToken.IsCancellationRequested) break;
-            provider.Provide(input, pushFileValue, cancellationToken);
+            provider.Provide(input, (fileValue, fileReference) =>
+            {
+                PrependProviderCode(fileValue);
+                pushFileValue(fileValue, fileReference);
+            }, cancellationToken);
         }
     }
 
@@ -58,7 +67,10 @@ public class CompositeFileValueProvider : IFileValueProvider
     {
         foreach (var provider in GetProviders())
             await foreach (var fileValue in provider.ProvideAsync(input, cancellationToken))
+            {
+                PrependProviderCode(fileValue);
                 yield return fileValue;
+            }
     }
 
     public async IAsyncEnumerable<FileReference> EnumerateAsync(object? input = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)

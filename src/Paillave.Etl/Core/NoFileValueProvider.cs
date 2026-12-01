@@ -26,7 +26,7 @@ public class NoFileValueProvider(string code) : IFileValueProvider
     {
         var fileSpecificData = JsonSerializer.Deserialize<FileSpecificData>(fileSpecific) ?? throw new Exception("Invalid file specific");
         var stream = new MemoryStream(fileSpecificData.Content);
-        return new InMemoryFileValue(stream, fileSpecificData.FileName);
+        return new InMemoryFileValue(stream, fileSpecificData.FileName) { ProviderCodes = [Code] };
     }
 
     public void Test() { }
