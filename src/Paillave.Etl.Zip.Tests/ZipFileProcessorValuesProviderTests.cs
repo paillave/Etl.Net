@@ -143,6 +143,7 @@ public class ZipFileProcessorValuesProviderTests
 internal class FakeFileValue(string name, byte[] content) : IFileValue
 {
     public string Name => name;
+    public string[] ProviderCodes { get; set; } = [];
     public Stream GetContent() => new MemoryStream(content);
     public StreamWithResource Get(bool useStreamCopy = true) => new(new MemoryStream(content));
     public StreamWithResource OpenContent() => new(new MemoryStream(content));

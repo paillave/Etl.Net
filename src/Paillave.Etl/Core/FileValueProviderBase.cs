@@ -20,7 +20,11 @@ public abstract class FileValueProviderBase<TConnectionParameters, TProviderPara
     public virtual string TypeName => this.GetType().Name;
 
     public void Provide(object? input, Action<IFileValue, FileReference> pushFileValue, CancellationToken cancellationToken)
-        => Provide(input, pushFileValue, connectionParameters, providerParameters, cancellationToken);
+        => Provide(input, (fileValue, fileReference) =>
+        {
+            SetProviderCodes(fileValue);
+            pushFileValue(fileValue, fileReference);
+        }, connectionParameters, providerParameters, cancellationToken);
     public void Provide(object? input, Action<IFileValue> pushFileValue, CancellationToken cancellationToken)
         => Provide(input, (fileValue, FileReference) => pushFileValue(fileValue), cancellationToken);
     protected abstract void Provide(object? input, Action<IFileValue, FileReference> pushFileValue, TConnectionParameters connectionParameters, TProviderParameters providerParameters, CancellationToken cancellationToken);
@@ -30,6 +34,10 @@ public abstract class FileValueProviderBase<TConnectionParameters, TProviderPara
         => Provide(input, push, cancellationToken);
 
     public abstract IFileValue Provide(JsonNode? fileSpecific);
+    private void SetProviderCodes(IFileValue fileValue)
+    {
+        fileValue.ProviderCodes = [Code];
+    }
 
     public async IAsyncEnumerable<FileReference> EnumerateAsync(object? input = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {

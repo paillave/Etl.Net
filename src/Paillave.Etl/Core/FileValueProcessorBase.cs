@@ -19,9 +19,19 @@ public abstract class FileValueProcessorBase<TConnectionParameters, TProcessorPa
     private readonly TProcessorParameters _processorParameters = processorParameters;
 
     public void Process(IFileValue fileValue, Action<IFileValue> push, CancellationToken cancellationToken)
-        => Process(fileValue, _connectionParameters, _processorParameters, push, false, cancellationToken);
+        => Process(fileValue, push, false, cancellationToken);
     public void Process(IFileValue fileValue, Action<IFileValue> push, bool useNewVersion, CancellationToken cancellationToken)
-        => Process(fileValue, _connectionParameters, _processorParameters, push, useNewVersion, cancellationToken);
+        => Process(fileValue, _connectionParameters, _processorParameters, InheritProviderCodes(fileValue, push), useNewVersion, cancellationToken);
+    /// <summary>
+    /// Whatever the processor pushes, a file value without provider codes inherits the ones of the file value it has been made from.
+    /// </summary>
+    private static Action<IFileValue> InheritProviderCodes(IFileValue source, Action<IFileValue> push)
+        => result =>
+        {
+            if (result.ProviderCodes.Length == 0)
+                result.ProviderCodes = source.ProviderCodes;
+            push(result);
+        };
     /// <summary>
     /// Processors that don't need to support useNewVersion only override this method.
     /// </summary>
@@ -49,7 +59,8 @@ public abstract class FileValueProcessorBase<TConnectionParameters, TProcessorPa
         var copy = new BufferedFileValue(content, fileValue.Name)
         {
             Metadata = fileValue.Metadata,
-            Destinations = fileValue.Destinations
+            Destinations = fileValue.Destinations,
+            ProviderCodes = fileValue.ProviderCodes
         };
         Process(copy, connectionParameters, processorParameters, push, cancellationToken);
     }

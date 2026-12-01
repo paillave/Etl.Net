@@ -9,8 +9,10 @@ public class PgpFileValue : FileValueBase
     private readonly IFileValue _underlyingFileValue;
     public override string Name { get; }
     public PgpFileValue(Stream stream, string name, IFileValue underlyingFileValue)
-        => (_stream, Name, _underlyingFileValue)
-        = (stream, name, underlyingFileValue);
+    {
+        (_stream, Name, _underlyingFileValue) = (stream, name, underlyingFileValue);
+        ProviderCodes = underlyingFileValue.ProviderCodes;
+    }
     public override Stream GetContent()
     {
         var ms = new MemoryStream();
