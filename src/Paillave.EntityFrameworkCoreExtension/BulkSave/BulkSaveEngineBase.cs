@@ -136,11 +136,11 @@ public abstract class BulkSaveEngineBase<T> : IDisposable where T : class
             else
                 resultEntities = contextQuery.GetOutputStagingForComputedColumns();
             UpdateInputEntities(_propertiesToGetAfterSetInTarget, entities, resultEntities);
-
-            _context.ChangeTracker.AutoDetectChangesEnabled = previousAutoDetect;
         }
         finally
         {
+            // restored even when the save fails: a save done again (ConcurrentSaveRetry) must not read "false" as the setting to restore
+            _context.ChangeTracker.AutoDetectChangesEnabled = previousAutoDetect;
             contextQuery.DeleteStagingTable();
             if (outputStagingTableCreated)
                 contextQuery.DeleteOutputStagingTable();
