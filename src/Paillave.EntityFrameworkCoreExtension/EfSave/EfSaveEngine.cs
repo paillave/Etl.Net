@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Paillave.EntityFrameworkCoreExtension.Core;
 using System;
 using System.Collections.Generic;
@@ -116,18 +117,48 @@ public class EfSaveEngine<T> where T : class
     public async Task SaveAsync(IList<T> entities, bool doNotUpdateIfExists = false, bool insertOnly = false)
     {
         var contextSet = _context.Set<T>();
-        foreach (var entity in entities)
+        // what the context already holds as Added before an attempt, to discard only what that attempt added if it has to be redone
+        HashSet<object> alreadyAdded = new(ReferenceEqualityComparer.Instance);
+        async Task<bool> AttemptAsync()
         {
-            if (_cancellationToken.IsCancellationRequested)
+            alreadyAdded = _context.ChangeTracker.Entries().Where(e => e.State == EntityState.Added).Select(e => e.Entity).ToHashSet(ReferenceEqualityComparer.Instance);
+            foreach (var entity in entities)
             {
-                return;
+                if (_cancellationToken.IsCancellationRequested)
+                    return false;
+                if (insertOnly)
+                    contextSet.Add(entity);
+                else
+                    InsertOrUpdateEntity(doNotUpdateIfExists, contextSet, entity);
             }
-            if (insertOnly)
-                contextSet.Add(entity);
-            else
-                InsertOrUpdateEntity(doNotUpdateIfExists, contextSet, entity);
+            await _context.SaveChangesAsync(_cancellationToken);
+            return true;
         }
-        await _context.SaveChangesAsync(_cancellationToken);
+
+        // Find-then-insert is not atomic: between the search of the existing row (InsertOrUpdateEntity) and the save, ANOTHER run (the imports run in parallel, each on its own
+        // context) may have inserted the very same natural key (the bank "BIL" created by two cash imports at once), or locked the same rows in another order (deadlock victim).
+        // Nothing was written (SaveChanges is atomic): the whole find-or-insert is done again, which now finds the row (see ConcurrentSaveRetry). insertOnly asks for a plain
+        // insert: a duplicate is then a genuine error.
+        if (insertOnly)
+        {
+            await AttemptAsync();
+            return;
+        }
+        await ConcurrentSaveRetry.ExecuteAsync(_context, () => AttemptAsync(), () => DiscardAddedEntries(alreadyAdded), _cancellationToken);
+    }
+
+    /// <summary>True when the failure is a unique/primary key violation (see <see cref="ConcurrentSaveRetry.IsUniqueViolation"/>).</summary>
+    public static bool IsUniqueViolation(Exception exception) => ConcurrentSaveRetry.IsUniqueViolation(exception);
+
+    /// <summary>Detaches every entity that became Added since the snapshot, after giving back the key values the failed attempt generated (otherwise a second Add would try to insert them explicitly).</summary>
+    private void DiscardAddedEntries(HashSet<object> alreadyAdded)
+    {
+        foreach (var entry in _context.ChangeTracker.Entries().Where(e => e.State == EntityState.Added && !alreadyAdded.Contains(e.Entity)).ToList())
+        {
+            foreach (var property in entry.Properties.Where(p => p.Metadata.IsPrimaryKey() && p.Metadata.ValueGenerated != Microsoft.EntityFrameworkCore.Metadata.ValueGenerated.Never))
+                property.CurrentValue = property.Metadata.ClrType.IsValueType ? Activator.CreateInstance(property.Metadata.ClrType) : null;
+            entry.State = EntityState.Detached;
+        }
     }
 
     private void InsertOrUpdateEntity(bool doNotUpdateIfExists, DbSet<T> contextSet, T entity)
