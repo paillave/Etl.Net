@@ -7,7 +7,7 @@
     <Description>Extensions for Etl.Net to read Http Responses</Description>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Fluid.Core" Version="2.25.0" />
+    <PackageReference Include="Fluid.Core" Version="3.0.0" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="$(DotNetVersion)" />
     <PackageReference Include="MimeTypes" Version="2.5.2" allowedVersions="2.1.0">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
