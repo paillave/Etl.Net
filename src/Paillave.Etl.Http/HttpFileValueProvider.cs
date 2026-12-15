@@ -46,12 +46,14 @@ public class HttpFileValueProvider(
     }
     private static string FluidMergeAsync(string template, object? data)
     {
+        // A URL without Liquid markup is used as is: no parsing, no rendering.
+        if (string.IsNullOrEmpty(template) || (!template.Contains("{{") && !template.Contains("{%")))
+            return template;
         var parser = new FluidParser();
-        var context = new TemplateContext(data ?? new(), new TemplateOptions
-        {
-            ModelNamesComparer = StringComparer.InvariantCultureIgnoreCase,
-            MemberAccessStrategy = new UnsafeMemberAccessStrategy()
-        }, true);
+        // Fluid 3: TemplateOptions is immutable and built with TemplateOptionsBuilder.
+        var context = new TemplateContext(data ?? new(), new TemplateOptionsBuilder()
+            .WithModelNamesComparer(StringComparer.InvariantCultureIgnoreCase)
+            .Build());
         if (parser.TryParse(template, out var fTemplate, out var error))
         {
             return fTemplate.Render(context);
